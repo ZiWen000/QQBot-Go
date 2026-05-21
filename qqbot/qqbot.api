@@ -1,0 +1,11 @@
+syntax = "v1"
+
+type CommonResp {
+    Code int    `json:"code"`
+    Msg  string `json:"msg"`
+}
+
+service qqbot-api {
+    @handler ReceiveOneBotEventHandler
+    post /api/v1/onebot/events returns (CommonResp)
+}
