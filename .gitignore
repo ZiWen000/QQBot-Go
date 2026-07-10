@@ -1,0 +1,11 @@
+.idea/
+*.iml
+
+# Go build/test artifacts
+*.exe
+*.test
+coverage.out
+
+# Local runtime output
+logs/
+tmp/

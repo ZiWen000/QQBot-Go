@@ -25,25 +25,25 @@ NapCat 负责扫码登录用户自己的 QQ 账号。Go 服务只调用 NapCat �
 ```text
 .
 ├── README.md
+├── go.mod
+├── go.sum
+├── qqbot.go
+├── qqbot.api
 ├── docker-compose.yml
 ├── sql
 │   └── init.sql
-└── qqbot
-    ├── go.mod
-    ├── qqbot.go
-    ├── qqbot.api
-    ├── etc
-    │   └── qqbot-api.yaml
-    └── internal
-        ├── config
-        ├── entity
-        ├── handler
-        ├── logic
-        ├── onebot
-        ├── repository
-        ├── service
-        ├── svc
-        └── types
+├── etc
+│   └── qqbot-api.yaml
+└── internal
+    ├── config
+    ├── entity
+    ├── handler
+    ├── logic
+    ├── onebot
+    ├── repository
+    ├── service
+    ├── svc
+    └── types
 ```
 
 ## 启动 MySQL / Redis
@@ -77,7 +77,7 @@ sql/init.sql
 编辑：
 
 ```text
-qqbot/etc/qqbot-api.yaml
+etc/qqbot-api.yaml
 ```
 
 关键配置：
@@ -107,7 +107,6 @@ Authorization: Bearer your_token
 ## 启动 Go 服务
 
 ```bash
-cd qqbot
 go mod tidy
 go run qqbot.go -f etc/qqbot-api.yaml
 ```
