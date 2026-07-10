@@ -1,11 +1,72 @@
 syntax = "v1"
 
-type CommonResp {
-    Code int    `json:"code"`
-    Msg  string `json:"msg"`
+type LoginInfo {
+    UserID   int64  `json:"user_id"`
+    Nickname string `json:"nickname"`
+}
+
+type FriendInfo {
+    UserID   int64  `json:"user_id"`
+    Nickname string `json:"nickname"`
+    Remark   string `json:"remark"`
+}
+
+type GroupInfo {
+    GroupID   int64  `json:"group_id"`
+    GroupName string `json:"group_name"`
+}
+
+type SyncFriendHistoryReq {
+    UserID string `json:"user_id"`
+    Count  int    `json:"count,optional"`
+}
+
+type SyncGroupHistoryReq {
+    GroupID string `json:"group_id"`
+    Count   int    `json:"count,optional"`
+}
+
+type SyncHistoryData {
+    SyncedCount int `json:"synced_count"`
+}
+
+type LoginInfoResp {
+    Code int       `json:"code"`
+    Msg  string    `json:"msg"`
+    Data LoginInfo `json:"data"`
+}
+
+type FriendListResp {
+    Code int          `json:"code"`
+    Msg  string       `json:"msg"`
+    Data []FriendInfo `json:"data"`
+}
+
+type GroupListResp {
+    Code int         `json:"code"`
+    Msg  string      `json:"msg"`
+    Data []GroupInfo `json:"data"`
+}
+
+type SyncHistoryResp {
+    Code int             `json:"code"`
+    Msg  string          `json:"msg"`
+    Data SyncHistoryData `json:"data"`
 }
 
 service qqbot-api {
-    @handler ReceiveOneBotEventHandler
-    post /api/v1/onebot/events returns (CommonResp)
+    @handler GetLoginInfoHandler
+    get /api/v1/onebot/login-info returns (LoginInfoResp)
+
+    @handler GetFriendListHandler
+    get /api/v1/onebot/friends returns (FriendListResp)
+
+    @handler GetGroupListHandler
+    get /api/v1/onebot/groups returns (GroupListResp)
+
+    @handler SyncFriendHistoryHandler
+    post /api/v1/history/friend/sync (SyncFriendHistoryReq) returns (SyncHistoryResp)
+
+    @handler SyncGroupHistoryHandler
+    post /api/v1/history/group/sync (SyncGroupHistoryReq) returns (SyncHistoryResp)
 }

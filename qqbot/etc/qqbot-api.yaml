@@ -4,9 +4,13 @@ Port: 8888
 Timeout: 3000
 
 MySQL:
-  DataSource: root:qqbot123@tcp(127.0.0.1:3306)/qq_bot_platform?charset=utf8mb4&parseTime=True&loc=Local
+  DSN: root:root@tcp(127.0.0.1:3306)/qq_bot?charset=utf8mb4&parseTime=True&loc=Local
 
 Redis:
   Addr: 127.0.0.1:6379
   Password: ""
   DB: 0
+
+NapCat:
+  BaseURL: http://127.0.0.1:3000
+  AccessToken: ""

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"qqbot/internal/config"
+	"qqbot/internal/onebot"
 	"qqbot/internal/repository"
 	"qqbot/internal/service"
 
@@ -15,12 +16,13 @@ import (
 type ServiceContext struct {
 	Config            config.Config
 	DB                *gorm.DB
+	OneBotClient      *onebot.Client
 	MessageRepository *repository.MessageRepository
-	MessageService    *service.MessageService
+	HistorySyncSvc    *service.HistorySyncService
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	db, err := gorm.Open(mysql.Open(c.MySQL.DataSource), &gorm.Config{})
+	db, err := gorm.Open(mysql.Open(c.MySQL.DSN), &gorm.Config{})
 	if err != nil {
 		panic(err)
 	}
@@ -39,13 +41,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	fmt.Println("[ServiceContext] DB initialized")
 
+	onebotClient := onebot.NewClient(c.NapCat.BaseURL, c.NapCat.AccessToken)
 	messageRepo := repository.NewMessageRepository(db)
-	messageService := service.NewMessageService(messageRepo)
+	historySyncSvc := service.NewHistorySyncService(onebotClient, messageRepo)
 
 	return &ServiceContext{
 		Config:            c,
 		DB:                db,
+		OneBotClient:      onebotClient,
 		MessageRepository: messageRepo,
-		MessageService:    messageService,
+		HistorySyncSvc:    historySyncSvc,
 	}
 }

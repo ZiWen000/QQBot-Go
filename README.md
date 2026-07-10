@@ -1,22 +1,33 @@
 # qq-bot-platform
 
-基于 Golang + go-zero + NapCat + OneBot v11 的 QQ Bot 消息接入平台。第一阶段只实现最小可运行闭环：接收 OneBot HTTP 事件、解析 `post_type=message`、基于 `self_id + message_id` 幂等入库 MySQL，并保留完整 `raw_event`。
+基于 Golang + go-zero + GORM + MySQL 8.0 + Redis 7 + NapCat + OneBot v11 的 QQ Bot 平台第一阶段。
 
-本项目只处理用户自己授权登录的 QQ Bot 账号收到的事件，不读取本地 QQ 聊天数据库，不 Hook 客户端，不绕过 QQ 安全机制。
+第一阶段目标是通过 NapCat 已授权扫码登录的 QQ 账号，调用 OneBot HTTP API 获取登录态、好友列表、群列表、指定好友最近 N 条私聊历史、指定群最近 N 条群聊历史，并把历史消息幂等写入 MySQL。
+
+## 边界说明
+
+本项目不实现 QQ 登录协议，不保存 QQ 密码，不读取本地 QQ 数据库，不 Hook QQ 客户端，不破解、抓包或绕过 QQ 安全机制。
+
+NapCat 负责扫码登录用户自己的 QQ 账号。Go 服务只调用 NapCat 暴露的 OneBot HTTP API，历史消息同步能力依赖 NapCat 和 QQ 侧实际可获取范围，不承诺完整导出全部历史记录。
+
+## 技术栈
+
+- Golang
+- go-zero
+- GORM
+- MySQL 8.0
+- Redis 7
+- Docker Compose
+- NapCat OneBot HTTP API
 
 ## 目录结构
 
 ```text
 .
 ├── README.md
-├── SKILL.md
 ├── docker-compose.yml
 ├── sql
 │   └── init.sql
-├── docs
-│   ├── architecture.md
-│   ├── api.md
-│   └── napcat-setup.md
 └── qqbot
     ├── go.mod
     ├── qqbot.go
@@ -25,194 +36,179 @@
     │   └── qqbot-api.yaml
     └── internal
         ├── config
-        ├── domain
         ├── entity
         ├── handler
         ├── logic
+        ├── onebot
         ├── repository
         ├── service
         ├── svc
         └── types
 ```
 
-## 初始化项目
-
-```bash
-mkdir qq-bot-platform
-cd qq-bot-platform
-```
-
-当前仓库已经包含第一阶段代码，如果你就在本项目根目录，直接执行后续命令即可。
-
-## 启动依赖
+## 启动 MySQL / Redis
 
 ```bash
 docker compose up -d
 ```
 
-MySQL 默认连接信息：
+MySQL 默认信息：
 
 ```text
 host: 127.0.0.1
 port: 3306
-database: qq_bot_platform
+database: qq_bot
 user: root
-password: qqbot123
+password: root
 ```
 
-Redis 默认监听：
+初始化脚本：
 
 ```text
-127.0.0.1:6379
+sql/init.sql
 ```
 
-## 安装 goctl
+如果你之前已经用旧库名启动过容器，需要删除旧 volume 后重新启动，或者手动执行 `sql/init.sql`。
 
-```bash
-go install github.com/zeromicro/go-zero/tools/goctl@latest
+## 配置 NapCat
+
+先在 NapCat 中扫码登录你自己的 QQ 账号，并开启 OneBot HTTP API。
+
+编辑：
+
+```text
+qqbot/etc/qqbot-api.yaml
 ```
 
-## 创建 go-zero 服务
+关键配置：
 
-```bash
-goctl api new qqbot
+```yaml
+NapCat:
+  BaseURL: http://127.0.0.1:3000
+  AccessToken: ""
 ```
 
-当前仓库已经手写并保留了 raw body 读取逻辑。后续如果重新执行生成命令，需要确认 `qqbot/internal/handler/receiveoneboteventhandler.go` 仍然读取原始 body。
+注意：`NapCat.BaseURL` 是 OneBot HTTP API 地址，不是 NapCat WebUI 地址。
 
-## 重新生成 api 代码
+如果 NapCat 配置了 access token：
 
-```bash
-cd qqbot
-goctl api go -api qqbot.api -dir .
+```yaml
+NapCat:
+  BaseURL: http://127.0.0.1:3000
+  AccessToken: your_token
 ```
 
-## 整理依赖
+服务会自动加请求头：
+
+```text
+Authorization: Bearer your_token
+```
+
+## 启动 Go 服务
 
 ```bash
 cd qqbot
 go mod tidy
-```
-
-## 启动服务
-
-```bash
-cd qqbot
 go run qqbot.go -f etc/qqbot-api.yaml
 ```
 
-服务默认监听：
+默认监听：
 
 ```text
 http://127.0.0.1:8888
 ```
 
-启动成功后，控制台会看到类似日志：
+## 接口验证
 
-```text
-[main] config loaded, file = etc/qqbot-api.yaml
-[ServiceContext] gorm.Open called
-[ServiceContext] DB initialized
-[MessageRepository] initialized
-[MessageService] initialized
-[main] starting server at 0.0.0.0:8888
-```
-
-## curl 测试：群聊消息
+### 1. 获取登录态
 
 ```bash
-curl -X POST http://127.0.0.1:8888/api/v1/onebot/events \
-  -H "Content-Type: application/json" \
-  -d '{
-    "time": 1710000000,
-    "self_id": 123456789,
-    "post_type": "message",
-    "message_type": "group",
-    "sub_type": "normal",
-    "message_id": 10001,
-    "group_id": 987654321,
-    "user_id": 111222333,
-    "raw_message": "你好，机器人",
-    "message": "你好，机器人",
-    "sender": {
-      "user_id": 111222333,
-      "nickname": "测试用户",
-      "card": "测试群名片",
-      "role": "member"
-    }
-  }'
+curl http://127.0.0.1:8888/api/v1/onebot/login-info
 ```
 
-预期响应：
+预期返回：
 
 ```json
 {
   "code": 0,
-  "msg": "success"
+  "msg": "success",
+  "data": {
+    "user_id": 123456789,
+    "nickname": "xxx"
+  }
 }
 ```
 
-## curl 测试：私聊消息
+### 2. 获取好友列表
 
 ```bash
-curl -X POST http://127.0.0.1:8888/api/v1/onebot/events \
+curl http://127.0.0.1:8888/api/v1/onebot/friends
+```
+
+### 3. 获取群列表
+
+```bash
+curl http://127.0.0.1:8888/api/v1/onebot/groups
+```
+
+### 4. 同步指定好友最近 N 条私聊历史
+
+```bash
+curl -X POST http://127.0.0.1:8888/api/v1/history/friend/sync \
   -H "Content-Type: application/json" \
   -d '{
-    "time": 1710000100,
-    "self_id": 123456789,
-    "post_type": "message",
-    "message_type": "private",
-    "sub_type": "friend",
-    "message_id": 10002,
-    "user_id": 111222333,
-    "raw_message": "私聊测试",
-    "message": "私聊测试",
-    "sender": {
-      "user_id": 111222333,
-      "nickname": "测试用户"
-    }
+    "user_id": "123456789",
+    "count": 20
   }'
 ```
 
-## curl 测试：忽略 notice 事件
-
-```bash
-curl -X POST http://127.0.0.1:8888/api/v1/onebot/events \
-  -H "Content-Type: application/json" \
-  -d '{
-    "time": 1710000200,
-    "self_id": 123456789,
-    "post_type": "notice",
-    "notice_type": "group_increase",
-    "group_id": 987654321,
-    "user_id": 111222333
-  }'
-```
-
-预期响应：
+预期返回：
 
 ```json
 {
   "code": 0,
-  "msg": "ignored"
+  "msg": "success",
+  "data": {
+    "synced_count": 20
+  }
 }
 ```
+
+### 5. 同步指定群最近 N 条群聊历史
+
+```bash
+curl -X POST http://127.0.0.1:8888/api/v1/history/group/sync \
+  -H "Content-Type: application/json" \
+  -d '{
+    "group_id": "987654321",
+    "count": 20
+  }'
+```
+
+`count <= 0` 时默认 20，`count > 100` 时限制为 100。
 
 ## 数据库验证
 
+查询最近消息：
+
 ```sql
-select * from message order by id desc limit 5;
+select id, self_id, message_id, message_seq, message_type, group_id, user_id,
+       target_id, raw_message, source_type, message_time
+from message
+order by id desc
+limit 20;
 ```
 
-确认：
+确认 `raw_event` 已保存：
 
-1. `raw_event` 保存完整原始 JSON。
-2. `raw_message` 和 `message_text` 都保存原始文本。
-3. 群聊消息有 `group_id`，私聊消息 `group_id` 为空字符串。
+```sql
+select message_id, length(raw_event) as raw_event_len
+from message
+order by id desc
+limit 20;
+```
 
-## 幂等验证
-
-重复执行同一个 curl，`message` 表中不应该插入重复记录：
+幂等验证：重复调用同一个同步接口，不应该出现重复记录。
 
 ```sql
 select self_id, message_id, count(*) as cnt
@@ -223,41 +219,27 @@ having cnt > 1;
 
 预期无结果。
 
-## NapCat 上报地址
+## 关键日志
 
-Go 服务在本机运行时：
-
-```text
-http://127.0.0.1:8888/api/v1/onebot/events
-```
-
-NapCat 在 Docker 内、Go 服务在宿主机时：
+控制台会输出关键链路日志，例如：
 
 ```text
-http://host.docker.internal:8888/api/v1/onebot/events
+[OneBotClient] call action = get_login_info
+[OneBotClient] response body = ...
+[HistorySyncService] start sync friend history, userID = ...
+[MessageRepository] duplicate message, selfID = ... messageID = ...
+[MessageRepository] InsertIfNotExists success, messageID = ...
 ```
-
-NapCat 在另一台机器时：
-
-```text
-http://192.168.x.x:8888/api/v1/onebot/events
-```
-
-建议验证顺序：
-
-1. 先用 curl 模拟事件测试。
-2. 再配置 NapCat 上报地址。
-3. 最后在 QQ 群或私聊发送真实消息验证。
 
 ## 第一阶段验收标准
 
 1. `docker compose up -d` 能启动 MySQL 和 Redis。
-2. Go 服务能正常启动在 8888 端口。
-3. `POST /api/v1/onebot/events` 能接收原始 JSON。
-4. `post_type != message` 的事件会被忽略并返回 `ignored`。
-5. `post_type = message` 的事件会被解析并入库。
-6. `message` 表中 `self_id + message_id` 唯一。
-7. 重复推送同一条 `message_id` 不会重复入库。
-8. `raw_event` 保存完整原始 JSON。
-9. `raw_message` 保存到 `raw_message` 和 `message_text`。
+2. `go run qqbot.go -f etc/qqbot-api.yaml` 能启动服务。
+3. `GET /api/v1/onebot/login-info` 能返回当前登录 QQ。
+4. `GET /api/v1/onebot/friends` 能返回好友列表。
+5. `GET /api/v1/onebot/groups` 能返回群列表。
+6. `POST /api/v1/history/friend/sync` 能同步指定好友最近 N 条消息。
+7. `POST /api/v1/history/group/sync` 能同步指定群最近 N 条消息。
+8. `message` 表能看到同步后的记录。
+9. 重复调用同步接口不会重复插入。
 10. 控制台能看到关键 `fmt.Println` 调试日志。

@@ -4,8 +4,8 @@ services:
     container_name: qqbot-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: qqbot123
-      MYSQL_DATABASE: qq_bot_platform
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: qq_bot
       TZ: Asia/Shanghai
     ports:
       - "3306:3306"

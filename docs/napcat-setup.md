@@ -1,31 +1,29 @@
 # NapCat 接入说明
 
-第一阶段推荐先用 curl 验证 Go 服务，再配置 NapCat HTTP 上报。
+第一阶段使用 NapCat 暴露的 OneBot HTTP API。
 
-## 上报地址
+## 前置条件
 
-Go 服务在本机运行时：
+1. 在 NapCat 中扫码登录你自己的 QQ 账号。
+2. 开启 OneBot HTTP API。
+3. 确认 HTTP API 地址，例如 `http://127.0.0.1:3000`。
+4. 如果启用了 access token，把 token 写入 `qqbot/etc/qqbot-api.yaml`。
 
-```text
-http://127.0.0.1:8888/api/v1/onebot/events
+## Go 服务配置
+
+```yaml
+NapCat:
+  BaseURL: http://127.0.0.1:3000
+  AccessToken: ""
 ```
 
-NapCat 在 Docker 内、Go 服务在宿主机时：
-
-```text
-http://host.docker.internal:8888/api/v1/onebot/events
-```
-
-NapCat 在另一台机器时：
-
-```text
-http://192.168.x.x:8888/api/v1/onebot/events
-```
+`BaseURL` 是 OneBot HTTP API 地址，不是 NapCat WebUI 地址。
 
 ## 验证顺序
 
-1. 使用 README 中的 curl 命令模拟群聊和私聊事件。
-2. 查询 MySQL `message` 表，确认消息已入库。
-3. 重复发送同一条 `self_id + message_id`，确认不会重复入库。
-4. 配置 NapCat HTTP 上报地址。
-5. 在 Bot 所在群聊或私聊中发送真实消息验证。
+1. 启动 MySQL 和 Redis。
+2. 启动 Go 服务。
+3. 调用 `/api/v1/onebot/login-info` 确认登录态。
+4. 调用 `/api/v1/onebot/friends` 和 `/api/v1/onebot/groups` 确认联系人可读取。
+5. 调用历史同步接口。
+6. 查询 MySQL `message` 表确认入库和幂等。

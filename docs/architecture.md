@@ -1,23 +1,23 @@
 # 架构说明
 
-第一阶段只实现 NapCat/OneBot HTTP 事件接收和消息入库，不实现大模型、后台管理、WebSocket 或插件系统。
+第一阶段只实现 NapCat OneBot HTTP API 主动调用和历史消息入库，不实现大模型回复、Bot 自动回复、WebSocket、后台管理或插件系统。
 
 ## 调用链路
 
-1. NapCat 收到用户授权 QQ Bot 账号的私聊或群聊消息。
-2. NapCat 通过 HTTP POST 推送 OneBot v11 事件到 `/api/v1/onebot/events`。
-3. Handler 读取原始 JSON 字节。
-4. Logic 解析 `post_type`，忽略非 `message` 事件。
-5. Service 基于 `self_id + message_id` 做幂等。
-6. Repository 使用 GORM 写入 MySQL `message` 表。
-7. 系统保存完整 `raw_event`，为后续图片、语音、文件、@ 等消息扩展保留原始数据。
+1. 用户在 NapCat 中扫码登录自己的 QQ 账号。
+2. Go 服务通过 `NapCat.BaseURL` 调用 OneBot HTTP API。
+3. `/api/v1/onebot/login-info` 调用 `get_login_info`。
+4. `/api/v1/onebot/friends` 调用 `get_friend_list`。
+5. `/api/v1/onebot/groups` 调用 `get_group_list`。
+6. `/api/v1/history/friend/sync` 调用 `get_login_info` 和 `get_friend_msg_history`，写入 MySQL。
+7. `/api/v1/history/group/sync` 调用 `get_login_info` 和 `get_group_msg_history`，写入 MySQL。
 
 ## 分层职责
 
-- `handler`：HTTP 入口，读取 raw body，返回统一响应。
-- `logic`：解析 JSON，判断事件类型，编排 service。
-- `service`：消息幂等、实体构造、业务规则。
-- `repository`：封装 GORM 数据库操作。
+- `handler`：HTTP 入口，解析请求，调用 logic，返回响应。
+- `logic`：参数校验、调用 service 或 onebot client、组装统一响应。
+- `service`：历史消息同步业务编排。
+- `repository`：封装 GORM 数据库操作和幂等插入。
 - `entity`：数据库表映射。
-- `domain`：OneBot 事件结构。
+- `onebot`：NapCat OneBot HTTP API 客户端和接口封装。
 - `svc`：依赖初始化和注入。
