@@ -7,7 +7,7 @@
 1. 在 NapCat 中扫码登录你自己的 QQ 账号。
 2. 开启 OneBot HTTP API。
 3. 确认 HTTP API 地址，例如 `http://127.0.0.1:3000`。
-4. 如果启用了 access token，把 token 写入 `qqbot/etc/qqbot-api.yaml`。
+4. 如果启用了 access token，把 token 写入 `etc/qqbot-api.yaml`。
 
 ## Go 服务配置
 

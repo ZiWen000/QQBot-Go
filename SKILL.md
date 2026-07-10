@@ -117,24 +117,23 @@ qq-bot-platform
 │   ├── architecture.md
 │   ├── api.md
 │   └── napcat-setup.md
-└── qqbot
-    ├── go.mod
-    ├── qqbot.go
-    ├── qqbot.api
-    ├── etc
-    │   └── qqbot-api.yaml
-    └── internal
-        ├── config
-        ├── domain
-        ├── entity
-        ├── handler
-        ├── logic
-        ├── repository
-        ├── service
-        ├── svc
-        ├── onebot
-        ├── bot
-        └── llm
+├── go.mod
+├── go.sum
+├── qqbot.go
+├── qqbot.api
+├── etc
+│   └── qqbot-api.yaml
+└── internal
+    ├── config
+    ├── entity
+    ├── handler
+    ├── logic
+    ├── repository
+    ├── service
+    ├── svc
+    ├── onebot
+    ├── bot
+    └── llm
 
 职责说明：
 
@@ -363,16 +362,16 @@ fmt.Println("[MessageRepository] Insert executed, messageID =", message.MessageI
 
 1. docker-compose.yml
 2. sql/init.sql
-3. qqbot/qqbot.api
-4. qqbot/etc/qqbot-api.yaml
-5. qqbot/internal/config/config.go
-6. qqbot/internal/domain/onebot_event.go
-7. qqbot/internal/entity/message.go
-8. qqbot/internal/repository/message_repository.go
-9. qqbot/internal/service/message_service.go
-10. qqbot/internal/svc/servicecontext.go
-11. qqbot/internal/handler/receiveoneboteventhandler.go
-12. qqbot/internal/logic/receiveoneboteventlogic.go
+3. qqbot.api
+4. etc/qqbot-api.yaml
+5. internal/config/config.go
+6. internal/onebot/client.go
+7. internal/entity/message.go
+8. internal/repository/message_repository.go
+9. internal/service/history_sync_service.go
+10. internal/svc/servicecontext.go
+11. internal/handler
+12. internal/logic
 13. README.md
 
 ---
@@ -708,7 +707,7 @@ http://192.168.x.x:8888/api/v1/onebot/events
 
 ...
 
-文件：qqbot/internal/service/message_service.go
+文件：internal/service/history_sync_service.go
 
 内容：
 
