@@ -7,6 +7,7 @@ import (
 	"qqbot/internal/entity"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type MessageRepository struct {
@@ -52,4 +53,51 @@ func (r *MessageRepository) InsertIfNotExists(ctx context.Context, message *enti
 	}
 	fmt.Println("[MessageRepository] InsertIfNotExists success, messageID =", message.MessageID)
 	return nil
+}
+
+func (r *MessageRepository) InsertOrIgnore(ctx context.Context, message *entity.MessageDO) (bool, error) {
+	result := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "self_id"}, {Name: "message_id"}},
+			DoNothing: true,
+		}).
+		Create(message)
+	if result.Error != nil {
+		return false, result.Error
+	}
+
+	inserted := result.RowsAffected > 0
+	fmt.Println("[MessageRepository] InsertOrIgnore called, messageID =", message.MessageID, "inserted =", inserted)
+	return inserted, nil
+}
+
+func (r *MessageRepository) ListRecentContext(
+	ctx context.Context,
+	selfID string,
+	messageType string,
+	targetID string,
+	groupID string,
+	limit int,
+) ([]entity.MessageDO, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+
+	query := r.db.WithContext(ctx).
+		Where("self_id = ? and message_type = ?", selfID, messageType)
+	if messageType == "group" {
+		query = query.Where("group_id = ?", groupID)
+	} else {
+		query = query.Where("target_id = ?", targetID)
+	}
+
+	var messages []entity.MessageDO
+	if err := query.Order("message_time desc, id desc").Limit(limit).Find(&messages).Error; err != nil {
+		return nil, err
+	}
+	for left, right := 0, len(messages)-1; left < right; left, right = left+1, right-1 {
+		messages[left], messages[right] = messages[right], messages[left]
+	}
+	fmt.Println("[MessageRepository] ListRecentContext called, messageType =", messageType, "count =", len(messages))
+	return messages, nil
 }

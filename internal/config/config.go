@@ -7,6 +7,8 @@ type Config struct {
 	MySQL  MySQLConf
 	Redis  RedisConf
 	NapCat NapCatConf
+	AI     AIConf
+	Bot    BotConf
 }
 
 type MySQLConf struct {
@@ -22,4 +24,24 @@ type RedisConf struct {
 type NapCatConf struct {
 	BaseURL     string
 	AccessToken string
+}
+
+type AIConf struct {
+	BaseURL        string
+	APIKeyEnv      string
+	Model          string
+	TimeoutSeconds int
+	SystemPrompt   string
+}
+
+type BotConf struct {
+	DefaultReplyMode        string
+	ControlTokenEnv         string
+	PrivateUserAllowlist    []string
+	PrivateUserBlocklist    []string
+	GroupAllowlist          []string
+	UserRateLimitPerMinute  int
+	GroupRateLimitPerMinute int
+	ContextMessageCount     int
+	MaxReplyRunes           int
 }

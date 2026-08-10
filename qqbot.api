@@ -54,7 +54,35 @@ type SyncHistoryResp {
     Data SyncHistoryData `json:"data"`
 }
 
+type SetReplyModeReq {
+    Mode string `json:"mode"`
+}
+
+type ReplyModeData {
+    Mode string `json:"mode"`
+}
+
+type ReplyModeResp {
+    Code int           `json:"code"`
+    Msg  string        `json:"msg"`
+    Data ReplyModeData `json:"data"`
+}
+
+type EventHandleData {
+    Status  string `json:"status"`
+    Replied bool   `json:"replied"`
+}
+
+type EventHandleResp {
+    Code int             `json:"code"`
+    Msg  string          `json:"msg"`
+    Data EventHandleData `json:"data,optional"`
+}
+
 service qqbot-api {
+    @handler ReceiveOneBotEventHandler
+    post /api/v1/onebot/events returns (EventHandleResp)
+
     @handler GetLoginInfoHandler
     get /api/v1/onebot/login-info returns (LoginInfoResp)
 
@@ -69,4 +97,10 @@ service qqbot-api {
 
     @handler SyncGroupHistoryHandler
     post /api/v1/history/group/sync (SyncGroupHistoryReq) returns (SyncHistoryResp)
+
+    @handler GetReplyModeHandler
+    get /api/v1/bot/reply-mode returns (ReplyModeResp)
+
+    @handler SetReplyModeHandler
+    put /api/v1/bot/reply-mode (SetReplyModeReq) returns (ReplyModeResp)
 }

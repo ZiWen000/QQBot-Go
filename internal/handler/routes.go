@@ -11,6 +11,11 @@ import (
 func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes([]rest.Route{
 		{
+			Method:  http.MethodPost,
+			Path:    "/api/v1/onebot/events",
+			Handler: ReceiveOneBotEventHandler(serverCtx),
+		},
+		{
 			Method:  http.MethodGet,
 			Path:    "/api/v1/onebot/login-info",
 			Handler: GetLoginInfoHandler(serverCtx),
@@ -34,6 +39,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			Method:  http.MethodPost,
 			Path:    "/api/v1/history/group/sync",
 			Handler: SyncGroupHistoryHandler(serverCtx),
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/api/v1/bot/reply-mode",
+			Handler: GetReplyModeHandler(serverCtx),
+		},
+		{
+			Method:  http.MethodPut,
+			Path:    "/api/v1/bot/reply-mode",
+			Handler: SetReplyModeHandler(serverCtx),
 		},
 	})
 }

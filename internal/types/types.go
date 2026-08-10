@@ -19,3 +19,16 @@ type SyncGroupHistoryReq struct {
 type SyncHistoryResp struct {
 	SyncedCount int `json:"synced_count"`
 }
+
+type SetReplyModeReq struct {
+	Mode string `json:"mode"`
+}
+
+type ReplyModeData struct {
+	Mode string `json:"mode"`
+}
+
+type EventHandleData struct {
+	Status  string `json:"status"`
+	Replied bool   `json:"replied"`
+}
